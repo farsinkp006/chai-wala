@@ -3,6 +3,11 @@
 //  ui.js : HTML overlay screens (menu, pause, recipes, summary, bazaar)
 // =====================================================================
 
+function hasProgress() {
+  const s = loadSave();
+  return !!(s && (s.day > 1 || (s.upgrades && s.upgrades.length)));
+}
+
 const UI = {
   el: null,
   confirmNew: false,
@@ -26,7 +31,7 @@ const UI = {
       case 'continue': Sound.click(); continueGame(); break;
       case 'new':
         Sound.click();
-        if (loadSave() && !this.confirmNew) { this.confirmNew = true; this.menu(); }
+        if (hasProgress() && !this.confirmNew) { this.confirmNew = true; this.menu(); }
         else { this.confirmNew = false; newGame(); }
         break;
       case 'cancel-new': Sound.click(); this.confirmNew = false; this.menu(); break;
@@ -44,7 +49,7 @@ const UI = {
 
   menu() {
     const s = loadSave();
-    const canContinue = s && (s.day > 1 || (s.upgrades && s.upgrades.length));
+    const canContinue = hasProgress();
     let btns;
     if (this.confirmNew) {
       btns = `
@@ -64,7 +69,7 @@ const UI = {
         <h2>Tea Shop Simulator</h2>
         <p class="tag">Brew kadak chai, serve the street, and grow a tiny roadside stall into the best chai spot in town.</p>
         <div class="btns">${btns}</div>
-        <p class="small">Mouse or touch to play · Keyboard: <b>1–8</b> ingredients · <b>Space</b> pour · <b>Q/W/E</b> stoves · <b>Esc</b> pause</p>
+        <p class="small">${IS_TOUCH ? 'Tip: hold your phone sideways and tap ⛶ for full screen.' : 'Mouse or touch to play · Keyboard: <b>1–8</b> ingredients · <b>Space</b> pour · <b>Q/W/E</b> stoves · <b>Esc</b> pause'}</p>
       </div>`);
   },
 

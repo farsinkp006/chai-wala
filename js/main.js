@@ -14,6 +14,7 @@
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
     scale = (r.width * dpr) / W;
+    if (IS_TOUCH && window.innerHeight > window.innerWidth) pauseGame();
   }
 
   function toLogical(e) {

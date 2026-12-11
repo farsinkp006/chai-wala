@@ -13,6 +13,8 @@ const COLD_TIME = 40;              // seconds before a poured cup goes cold
 const BOIL = { pourMin: 50, perfect: 70, strong: 95, danger: 112, spill: 120, rate: 100 / 14 };
 const SAVE_KEY = 'chaiwala-save-v1';
 const START_MONEY = 100;
+const IS_TOUCH = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+const CAN_FULLSCREEN = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 
 // ---------- small helpers ----------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

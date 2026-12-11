@@ -523,12 +523,12 @@ function currentHint() {
   const c = p.contents;
   const waiting = G.customers.some((cu) => cu.state === 'wait');
   const cups = G.tray.some(Boolean);
-  if (cups && waiting && !c.water) return 'Click a cup on the tray, then click the customer to serve it.';
-  if (!c.water) return 'Add Water (1) to the pot — the stove lights up automatically.';
-  if (!c.tea) return 'Add Tea Leaves (2). Then Milk (3), a spice, and Sugar (4) — match the order!';
-  if (p.boil >= BOIL.perfect && p.boil < BOIL.strong) return 'PERFECT! Press POUR (or Space) now!';
+  if (cups && waiting && !c.water) return `${IS_TOUCH ? 'Tap' : 'Click'} a cup on the tray, then ${IS_TOUCH ? 'tap' : 'click'} the customer to serve it.`;
+  if (!c.water) return IS_TOUCH ? 'Tap Water to fill the pot — the stove lights up automatically.' : 'Add Water (1) to the pot — the stove lights up automatically.';
+  if (!c.tea) return IS_TOUCH ? 'Add Tea Leaves, then Milk, a spice and Sugar — match the order!' : 'Add Tea Leaves (2). Then Milk (3), a spice, and Sugar (4) — match the order!';
+  if (p.boil >= BOIL.perfect && p.boil < BOIL.strong) return IS_TOUCH ? 'PERFECT! Tap POUR now!' : 'PERFECT! Press POUR (or Space) now!';
   if (p.boil >= BOIL.pourMin) return 'You can pour now — but wait for GREEN for the best tips.';
-  if (cups && waiting) return 'While it boils: click a cup, then click a customer to serve.';
+  if (cups && waiting) return `While it boils: ${IS_TOUCH ? 'tap' : 'click'} a cup, then a customer to serve.`;
   return 'Check the order bubble: "NO SUGAR" means skip sugar. Watch the meter fill...';
 }
 
@@ -581,7 +581,7 @@ function buyUpgrade(id) {
 //  Input
 // ---------------------------------------------------------------------
 function hitTest(p) {
-  for (const b of HUD_BTNS) if (inRect(p, b)) return { type: 'hud', id: b.id };
+  for (const b of hudButtons()) if (inRect(p, b)) return { type: 'hud', id: b.id };
   if (G.mode !== 'playing') return null;
   for (let i = 0; i < 8; i++) if (inRect(p, traySlotRect(i))) return i < traySize() ? { type: 'cup', index: i } : { type: 'lockedTray' };
   for (let i = 0; i < 8; i++) if (inRect(p, ingrRect(i))) return { type: 'ingredient', id: INGREDIENT_ORDER[i] };
@@ -609,9 +609,23 @@ function isActionable(h) {
 function hudAction(id) {
   Sound.click();
   if (id === 'mute') { Sound.toggle(); return; }
+  if (id === 'fullscreen') { toggleFullscreen(); return; }
   if (G.mode !== 'playing') return;
   if (id === 'pause') pauseGame();
   else if (id === 'recipes') { pauseGame(true); UI.recipes(true); }
+}
+
+function toggleFullscreen() {
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    return;
+  }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  Promise.resolve(req.call(el)).then(() => {
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+  }).catch(() => {});
 }
 
 function pauseGame(silent) {

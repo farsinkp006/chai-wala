@@ -9,15 +9,17 @@ const FONT_STACK = '"Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-s
 //  Layout (shared by drawing and hit-testing)
 // ---------------------------------------------------------------------
 const HUD_BTNS = [
-  { id: 'recipes', x: 1122, y: 10, w: 46, h: 46 },
-  { id: 'mute',    x: 1172, y: 10, w: 46, h: 46 },
-  { id: 'pause',   x: 1222, y: 10, w: 46, h: 46 },
+  { id: 'fullscreen', x: 1066, y: 6, w: 50, h: 52 },
+  { id: 'recipes',    x: 1120, y: 6, w: 50, h: 52 },
+  { id: 'mute',       x: 1174, y: 6, w: 50, h: 52 },
+  { id: 'pause',      x: 1228, y: 6, w: 50, h: 52 },
 ];
+function hudButtons() { return HUD_BTNS.filter((b) => b.id !== 'fullscreen' || CAN_FULLSCREEN); }
 const TRAY = { x: 518, y: 442, w: 496, h: 108 };
 const BIN = { x: 1062, y: 588, w: 168, h: 122 };
 function stoveRect(i) { return { x: 18 + i * 164, y: 440, w: 156, h: 272 }; }
-function pourBtn(i) { const s = stoveRect(i); return { x: s.x + 8, y: 660, w: 106, h: 40 }; }
-function trashBtn(i) { const s = stoveRect(i); return { x: s.x + 118, y: 660, w: 30, h: 40 }; }
+function pourBtn(i) { const s = stoveRect(i); return { x: s.x + 6, y: 656, w: 94, h: 50 }; }
+function trashBtn(i) { const s = stoveRect(i); return { x: s.x + 104, y: 656, w: 46, h: 50 }; }
 function traySlotRect(i) { return { x: TRAY.x + 2 + i * 61.5, y: 446, w: 61.5, h: 102 }; }
 function ingrRect(i) { const col = i % 4, row = Math.floor(i / 4); return { x: 520 + col * 124, y: 558 + row * 78, w: 118, h: 72 }; }
 function snackRect(i) { return { x: 1026 + i * 82, y: 444, w: 76, h: 132 }; }
@@ -856,8 +858,10 @@ function drawStove(ctx, i, t) {
   const sel = G.selectedPot === i;
   const hov = G.hover && (G.hover.type === 'pot') && G.hover.index === i;
   box(ctx, s.x, s.y, s.w, s.h, 14, sel ? 'rgba(255,209,102,0.16)' : hov ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)', sel ? '#ffd166' : 'rgba(0,0,0,0.25)', sel ? 3 : 2);
-  box(ctx, s.x + 6, s.y + 6, 20, 20, 5, 'rgba(0,0,0,0.35)');
-  txt(ctx, 'QWE'[i], s.x + 16, s.y + 16.5, { size: 12, color: '#ffe9c2', weight: 800 });
+  if (!IS_TOUCH) {
+    box(ctx, s.x + 6, s.y + 6, 20, 20, 5, 'rgba(0,0,0,0.35)');
+    txt(ctx, 'QWE'[i], s.x + 16, s.y + 16.5, { size: 12, color: '#ffe9c2', weight: 800 });
+  }
 
   const st = potStatus(p);
   const flash = st.flash ? 0.6 + 0.4 * Math.sin(t * 12) : 1;
@@ -886,13 +890,13 @@ function drawStove(ctx, i, t) {
   if (perfectNow) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, pb.x + pb.w / 2, pb.y + pb.h / 2, 70, '#52b788', 0.35 + 0.2 * Math.sin(t * 10)); ctx.globalCompositeOperation = 'source-over'; }
   box(ctx, pb.x, pb.y + 3, pb.w, pb.h, 10, 'rgba(0,0,0,0.35)');
   box(ctx, pb.x, pb.y, pb.w, pb.h, 10, fill, '#2a1408', 2.5);
-  txt(ctx, p.servingsLeft ? `POUR ×${p.servingsLeft}` : 'POUR', pb.x + pb.w / 2, pb.y + 16, { size: 16, color: can ? '#ffffff' : '#bfb3a5', weight: 900 });
-  txt(ctx, sel ? 'Space' : 'click', pb.x + pb.w / 2, pb.y + 32, { size: 9, color: can ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', weight: 700 });
+  txt(ctx, p.servingsLeft ? `POUR ×${p.servingsLeft}` : 'POUR', pb.x + pb.w / 2, pb.y + (IS_TOUCH ? 25 : 20), { size: 17, color: can ? '#ffffff' : '#bfb3a5', weight: 900 });
+  if (!IS_TOUCH) txt(ctx, sel ? 'Space' : 'click', pb.x + pb.w / 2, pb.y + 38, { size: 9, color: can ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.35)', weight: 700 });
   const tb = trashBtn(i);
   const hovT = G.hover && G.hover.type === 'trashPot' && G.hover.index === i;
   box(ctx, tb.x, tb.y + 3, tb.w, tb.h, 8, 'rgba(0,0,0,0.35)');
   box(ctx, tb.x, tb.y, tb.w, tb.h, 8, hovT ? '#b43c3c' : '#8c2f2f', '#2a1408', 2.5);
-  drawBinGlyph(ctx, tb.x + tb.w / 2, tb.y + tb.h / 2 + 1, 0.9, '#ffe9e0');
+  drawBinGlyph(ctx, tb.x + tb.w / 2, tb.y + tb.h / 2 + 1, 1.15, '#ffe9e0');
 }
 
 // ---------------------------------------------------------------------
@@ -1068,8 +1072,10 @@ function drawIngredients(ctx) {
     txt(ctx, ing.name, r.x + 56, r.y + 25 + dy, { size: 14, color: '#3b1f0e', align: 'left', weight: 800, max: r.w - 60 });
     txt(ctx, ing.sub, r.x + 56, r.y + 42 + dy, { size: 11, color: '#8a5a32', align: 'left', weight: 600, max: r.w - 60 });
     txt(ctx, ing.cost ? `₹${ing.cost}` : 'free', r.x + 56, r.y + 59 + dy, { size: 11, color: '#5a7d3a', align: 'left', weight: 800 });
-    box(ctx, r.x + r.w - 22, r.y + 5 + dy, 17, 17, 4, 'rgba(59,31,14,0.8)');
-    txt(ctx, String(i + 1), r.x + r.w - 13.5, r.y + 14 + dy, { size: 11, color: '#ffe9c2', weight: 800 });
+    if (!IS_TOUCH) {
+      box(ctx, r.x + r.w - 22, r.y + 5 + dy, 17, 17, 4, 'rgba(59,31,14,0.8)');
+      txt(ctx, String(i + 1), r.x + r.w - 13.5, r.y + 14 + dy, { size: 11, color: '#ffe9c2', weight: 800 });
+    }
     if (inPot) {
       circ(ctx, r.x + r.w - 14, r.y + r.h - 14 + dy, 9, '#2d9d5c');
       ctx.beginPath(); ctx.moveTo(r.x + r.w - 19, r.y + r.h - 14 + dy); ctx.lineTo(r.x + r.w - 15, r.y + r.h - 10 + dy); ctx.lineTo(r.x + r.w - 9, r.y + r.h - 18 + dy);
@@ -1175,6 +1181,14 @@ function drawHudButton(ctx, b, t) {
     ctx.beginPath(); ctx.moveTo(cx - 13, cy - 5); ctx.lineTo(cx - 7, cy - 5); ctx.lineTo(cx + 1, cy - 12); ctx.lineTo(cx + 1, cy + 12); ctx.lineTo(cx - 7, cy + 5); ctx.lineTo(cx - 13, cy + 5); ctx.closePath(); ctx.fill();
     if (Sound.muted) { seg(ctx, cx + 6, cy - 6, cx + 14, cy + 6, '#ff6b6b', 3); seg(ctx, cx + 14, cy - 6, cx + 6, cy + 6, '#ff6b6b', 3); }
     else { ctx.lineWidth = 2.5; ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx + 2, cy, 7, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 2, cy, 12, -0.8, 0.8); ctx.stroke(); }
+  } else if (b.id === 'fullscreen') {
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const e = fs ? 4 : 11, k = 6, d = fs ? -1 : 1;
+    ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+      const x0 = cx + sx * e, y0 = cy + sy * e;
+      ctx.beginPath(); ctx.moveTo(x0, y0 - sy * k * d); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * k * d, y0); ctx.stroke();
+    });
   } else if (b.id === 'recipes') {
     box(ctx, cx - 14, cy - 11, 13, 22, 2, c); box(ctx, cx + 1, cy - 11, 13, 22, 2, c);
     seg(ctx, cx - 11, cy - 5, cx - 4, cy - 5, '#8a5a32', 1.5); seg(ctx, cx - 11, cy, cx - 4, cy, '#8a5a32', 1.5);
@@ -1200,13 +1214,14 @@ function drawHUD(ctx, t) {
   txt(ctx, ev.name || (isRush() ? 'RUSH HOUR!' : 'Open 7AM–9PM'), 188, 46, { size: 11, color: isRush() ? '#ff9f43' : '#e9c99a', align: 'left', weight: 800, max: 118 });
 
   // money & rating
-  box(ctx, 840, 8, 274, 50, 12, 'rgba(45,22,8,0.9)', '#e9b96e', 2);
+  const px0 = CAN_FULLSCREEN ? 818 : 872;
+  box(ctx, px0, 8, 240, 50, 12, 'rgba(45,22,8,0.9)', '#e9b96e', 2);
   const mPulse = G.moneyFx > 0 ? 1 + G.moneyFx * 0.25 : 1;
-  ctx.save(); ctx.translate(856, 33); ctx.scale(mPulse, mPulse);
+  ctx.save(); ctx.translate(px0 + 14, 33); ctx.scale(mPulse, mPulse);
   txt(ctx, fmtMoney(G.money), 0, 0, { size: 24, color: G.money < 0 ? '#ff6b6b' : '#ffe08a', align: 'left', weight: 900 });
   ctx.restore();
   for (let k = 0; k < 5; k++) {
-    const sx = 990 + k * 23, sy = 33;
+    const sx = px0 + 141 + k * 21, sy = 33;
     starPath(ctx, sx, sy, 10); ctx.fillStyle = '#5a4030'; ctx.fill();
     const f = clamp(G.rating - k, 0, 1);
     if (f > 0) {
@@ -1214,7 +1229,7 @@ function drawHUD(ctx, t) {
       starPath(ctx, sx, sy, 10); ctx.fillStyle = '#ffd166'; ctx.fill(); ctx.restore();
     }
   }
-  for (const b of HUD_BTNS) drawHudButton(ctx, b, t);
+  for (const b of hudButtons()) drawHudButton(ctx, b, t);
 }
 
 function drawHint(ctx) {
